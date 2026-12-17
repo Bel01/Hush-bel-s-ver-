@@ -44,6 +44,9 @@ final class Updater {
     private static final String API = "https://api.github.com/repos/coldMEW/Hush/releases/latest";
     private static final int JOB_ID = 42, NOTIF = 6;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // Bel-safe build: no update checks, downloads or installs at all. Hush never contacts GitHub
+    // and can never replace itself; updates only come from rebuilding the reviewed source.
+    static final boolean ENABLED = false;
 
     static final class Release {
         final String version, summary, apkUrl, sha256;
@@ -61,6 +64,7 @@ final class Updater {
     static void schedule(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (js == null) return;
+        if (!ENABLED) { js.cancel(JOB_ID); return; }
         if (!new Prefs(c).updateCheck()) { js.cancel(JOB_ID); return; }
         if (js.getPendingJob(JOB_ID) != null) return;
         js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(c, Job.class))
@@ -90,6 +94,7 @@ final class Updater {
     // The latest release on GitHub, or null (no network, no APK attached, unexpected answer).
     // Remembered for the Update row.
     static Release latest(Context c) {
+        if (!ENABLED) return null;
         try {
             HttpURLConnection h = (HttpURLConnection) new URL(API).openConnection();
             h.setConnectTimeout(10_000);
@@ -184,6 +189,7 @@ final class Updater {
     // thread (the caller posts to the UI).
     static void updateNow(Context ctx, Done done) {
         Context c = ctx.getApplicationContext();
+        if (!ENABLED) { worker.execute(() -> done.done(Result.UP_TO_DATE, null)); return; }
         worker.execute(() -> {
             Release r = latest(c);
             if (r == null) { done.done(Result.NO_NETWORK, null); return; }
@@ -221,6 +227,7 @@ final class Updater {
 
     // Hush, newer than the installed version, and signed with exactly the same key(s).
     static boolean verified(Context c, File apk) {
+        if (!ENABLED) return false;
         PackageManager pm = c.getPackageManager();
         int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         try {

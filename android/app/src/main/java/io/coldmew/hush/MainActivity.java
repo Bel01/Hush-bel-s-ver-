@@ -140,6 +140,9 @@ public class MainActivity extends Activity {
             Updater.schedule(this);
             refresh();
         });
+        // Bel-safe build: updates are disabled, so their rows are hidden.
+        optUpdate.setVisibility(View.GONE);
+        optUpdateCheck.setVisibility(View.GONE);
         View optDiag = row(R.id.opt_diag, R.string.opt_diag, R.string.opt_diag_desc);
         optDiag.findViewById(R.id.chevron).setVisibility(View.GONE);
         optDiag.setOnClickListener(v -> copyDiagnostics());

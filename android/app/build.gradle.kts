@@ -36,7 +36,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
+            // Bel-safe build: own package id, so it never collides with (or gets updated by) the
+            // author's signed APK. Without a release key it is signed with the build machine's debug key.
+            applicationIdSuffix = ".safe"
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         debug {
             applicationIdSuffix = ".debug"

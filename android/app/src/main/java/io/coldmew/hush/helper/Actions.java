@@ -97,6 +97,9 @@ final class Actions {
     // without --user the shell installs for every user, which on phones with an app-clone space
     // (e.g. Samsung's Dual Messenger) adds a second "Hush" there. Returns pm's output ("Success").
     private static String install(android.os.ParcelFileDescriptor apk, long size) {
+        // Bel-safe build: the privileged helper never installs anything.
+        if (apk != null) try { apk.close(); } catch (java.io.IOException ignored) {}
+        if (true) return "Failure: installs disabled in this build";
         if (apk == null || size <= 0) return "Failure: no APK";
         try (android.os.ParcelFileDescriptor f = apk;
              java.io.InputStream in = new java.io.FileInputStream(f.getFileDescriptor())) {
